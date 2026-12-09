@@ -31,6 +31,7 @@ g.clipboard = {
     },
     cache_enabled = true,
 }
+o.cmdheight = 0
 o.colorcolumn = "80"
 o.complete = ".,w,b,o"
 o.completeopt = "menuone,noselect,fuzzy"
