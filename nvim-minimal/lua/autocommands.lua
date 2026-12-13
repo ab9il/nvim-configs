@@ -29,3 +29,42 @@ vim.api.nvim_create_autocmd("BufReadPost", {
 	end,
 })
 
+-- remove trailing whitespaces
+local group = vim.api.nvim_create_augroup("TrimWhitespace", { clear = true })
+
+vim.api.nvim_create_autocmd("BufWritePre", {
+  group = group,
+  pattern = "*",
+  desc = "Remove trailing whitespace on save",
+  callback = function()
+    -- Skip buffers where trailing whitespace is meaningful
+    local ft = vim.bo.filetype
+    if ft == "markdown" or ft == "diff" or ft == "gitcommit" or ft == "mail" then
+      return
+    end
+    if not vim.bo.modifiable then return end
+
+    local view = vim.fn.winsaveview()
+    vim.cmd("keepjumps keeppatterns %s/\\s\\+$//e")
+    vim.fn.winrestview(view)
+  end,
+})
+
+-- Set filetype syntax and behavior
+vim.api.nvim_create_autocmd({ "BufNewFile", "BufRead" }, {
+  pattern = { "*.txt", "*.text", "*.log" },
+  command = "set ft=text wrap linebreak nolist",
+})
+
+vim.api.nvim_create_autocmd({ "BufNewFile", "BufRead" }, {
+    pattern = {
+        "*.htm",
+        "*.html",
+    },
+    command = "set ft=html",
+})
+
+vim.api.nvim_create_autocmd({ "BufNewFile", "BufRead" }, {
+  pattern = { "conf", "config", "*.conf", "*.log", "*rc", "*.rc", "*.strm", "*.xspf" },
+  command = "set ft=config",
+})
