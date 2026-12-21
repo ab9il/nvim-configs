@@ -107,6 +107,9 @@ map("", "<F7>", ":set list!<CR>")
 map("i", "<F7>", "<C-o>:set list!<CR>")
 map("c", "<F7>", "<C-c>:set list!<CR>")
 
+-- Toggle Zen mode
+map("n", "<leader>z", toggle_zen)
+
 -- Save with Ctrl-s
 map("n", "<C-s>", ":w<CR>")
 map("i", "<C-s>", "<ESC>:w<CR>")

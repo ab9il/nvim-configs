@@ -68,3 +68,89 @@ vim.api.nvim_create_autocmd({ "BufNewFile", "BufRead" }, {
   pattern = { "conf", "config", "*.conf", "*.log", "*rc", "*.rc", "*.strm", "*.xspf" },
   command = "set ft=config",
 })
+
+-- Toggleable zen mode using only Neovim built-ins
+local zen_win = nil
+local backdrop_win = nil
+local bg_buf = nil
+
+-- Helper: blend two hex colors
+local function hex_to_rgb(hex)
+  hex = hex:gsub("#", "")
+  return tonumber(hex:sub(1,2), 16), tonumber(hex:sub(3,4), 16), tonumber(hex:sub(5,6), 16)
+end
+
+local function rgb_to_hex(r, g, b)
+  return string.format("#%02x%02x%02x", r, g, b)
+end
+
+-- Mix `bg` toward `target` by `factor` (0 = bg, 1 = target)
+local function blend_color(bg, target, factor)
+  local br, bgc, bb = hex_to_rgb(bg)
+  local tr, tg, tb = hex_to_rgb(target)
+  return rgb_to_hex(
+    math.floor(br + (tr - br) * factor),
+    math.floor(bgc + (tg - bgc) * factor),
+    math.floor(bb + (tb - bb) * factor)
+  )
+end
+
+function _G.toggle_zen()
+  if zen_win and vim.api.nvim_win_is_valid(zen_win) then
+    -- Restore
+    vim.api.nvim_win_close(zen_win, true)
+    if backdrop_win and vim.api.nvim_win_is_valid(backdrop_win) then
+      vim.api.nvim_win_close(backdrop_win, true)
+    end
+    zen_win = nil
+    backdrop_win = nil
+    bg_buf = nil
+    vim.o.laststatus = 3
+    vim.wo.number = true
+    vim.wo.signcolumn = "yes"
+    return
+  end
+
+  vim.o.laststatus = 0
+  vim.wo.signcolumn = "no"
+  vim.wo.relativenumber = false
+
+  -- Compute backdrop color: blend Normal bg toward black
+  local bg = vim.api.nvim_get_hl(0, { name = "Normal" }).bg or 0x1e1e2e
+  local normal_bg = string.format("#%06x", bg)
+  local dark = blend_color(normal_bg, "#202020", 0.85)
+
+  vim.api.nvim_set_hl(0, "ZenBackdrop", { bg = dark })
+
+  -- Fully opaque backdrop (NO winblend)
+  bg_buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_option(bg_buf, "filetype", "zenmode-bg")
+  backdrop_win = vim.api.nvim_open_win(bg_buf, false, {
+    relative = "editor",
+    width = vim.o.columns,
+    height = vim.o.lines,
+    row = 0,
+    col = 0,
+    zindex = 40,
+    style = "minimal",
+    border = false,
+  })
+  vim.api.nvim_set_option_value("winhighlight", "Normal:ZenBackdrop", { win = backdrop_win })
+
+  -- Zen window on top
+  local width = math.floor(vim.o.columns * 0.8)
+  local height = math.floor(vim.o.lines * 0.9)
+  local row = math.floor((vim.o.lines - height) / 2)
+  local col = math.floor((vim.o.columns - width) / 2)
+
+  zen_win = vim.api.nvim_open_win(0, true, {
+    relative = "editor",
+    width = width,
+    height = height,
+    row = row,
+    col = col,
+    zindex = 50,
+    style = "minimal",
+    border = false,
+  })
+end
